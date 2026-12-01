@@ -27,6 +27,7 @@
       </div>
 
       <div class="topbar-right">
+        <button type="button" class="icon-btn" id="btnToggleSound" title="Activar o silenciar efectos y cantos por voz">🔊 <span class="btn-label" id="soundBtnLabel">Sonido</span></button>
         <button type="button" class="icon-btn" id="btnUndo" title="Deshacer movimiento">↩️ <span class="btn-label">Deshacer</span></button>
         <button type="button" class="icon-btn accent" id="btnNewGame" title="Nueva partida">🔄 <span class="btn-label">Nueva</span></button>
         <button type="button" class="icon-btn" id="btnInstructions" title="Instrucciones y audio">📖 <span class="btn-label">Instrucciones</span></button>
@@ -57,11 +58,11 @@
             <option value="48">48 cartas</option>
           </select>
         </div>
-        <button type="button" class="mini-btn" id="btnQuickListen" title="Escuchar instrucciones en voz alta">🔊 <span class="btn-label">Escuchar</span></button>
+        <button type="button" class="mini-btn" id="btnQuickListen" title="Escuchar instrucciones en voz alta">🗣️ <span class="btn-label">Reglas</span></button>
       </div>
     </section>
 
-    <!-- Tablero principal (se adapta a vertical y horizontal sin desbordar) -->
+    <!-- Tablero principal -->
     <main class="table-viewport" id="tableViewport">
       <div class="game-board" id="gameBoard"></div>
     </main>
@@ -154,8 +155,9 @@
     </div>
   </div>
 
-  <!-- Scripts modulares: Core, UI, Juegos de Baraja Española y Juego del UNO -->
+  <!-- Scripts modulares: Core, Sonido, UI, Juegos de Baraja Española y Juego del UNO -->
   <script src="js/core/storage.js"></script>
+  <script src="js/core/sound.js"></script>
   <script src="js/core/decks.js"></script>
   <script src="js/core/registry.js"></script>
   <script src="js/ui/renderer.js"></script>

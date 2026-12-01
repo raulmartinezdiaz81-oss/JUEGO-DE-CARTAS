@@ -1,14 +1,14 @@
-# Mesa de Cartas — Baraja Española y UNO
+# Mesa de Cartas — Baraja Española y UNO (con Sonido y Cantos por Voz)
 
 Proyecto web modular (HTML, CSS y JavaScript sin dependencias externas) listo para subir a **GitHub** y publicar con **GitHub Pages**.
 
-## Estructura de carpetas
+## Novedades de esta versión (`v4`)
 
-- `index.html` — Estructura de la mesa, controles superiores y modales.
-- `css/styles.css` — Diseño responsivo adaptado a orientaciones vertical y horizontal, skins de tapete y dorsos.
-- `js/core/storage.js` — Guardado local (`localStorage`) de nombre, avatar, título, puntos y preferencias.
-- `js/core/decks.js` — Generación y barajado de baraja española (40/48 cartas) y mazo UNO.
-- `js/core/registry.js` — Registro central de juegos.
-- `js/ui/renderer.js` y `js/ui/modals.js` — Renderizado de cartas y lectura por voz (`speechSynthesis`).
-- `js/games/spanish-*.js` — Juegos de baraja española (`escoba`, `klondike`, `four_aces`, `pyramid`, `chinchon`, `cinquillo`, `julepe`, `brisca`).
-- `js/games/uno-classic.js` — Juego del UNO contra 1 a 3 rivales de IA.
+- **Motor de efectos de sonido (`js/core/sound.js`)**: sonidos al repartir, robar, jugar carta, capturar, cometer error o ganar la partida, más botón superior para activar o silenciar (**🔊 Sonido / 🔇 Silencio**).
+- **Cantos por voz en español y bocadillo visual**:
+  - **UNO**: cuando a cualquier jugador (tú o una IA) le queda 1 carta, canta automáticamente su nombre y **"¡UNO!"**.
+  - **Chinchón**: canta **"¡Escalera!"**, **"¡Trío!"**, **"¡Chinchón!"** y **"¡Cierra la ronda!"**.
+  - **La Escoba**: canta **"¡Escoba!"** al limpiar la mesa.
+  - **Cinquillo**: canta los cincos y **"¡Última carta!"** al quedarse con una.
+  - **Julepe**: canta **"¡Voy!"**, **"¡Paso!"** y **"¡Julepe!"**.
+  - **Brisca**: canta **"¡Brisca!"** en bazas de alto valor.
