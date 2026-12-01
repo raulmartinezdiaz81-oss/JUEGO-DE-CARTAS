@@ -1,4 +1,4 @@
-// Solitario Klondike con baraja española
+// Solitario Klondike con baraja española (soporta 40 y 48 cartas sin bloqueo entre 7 y Sota)
 window.MesaRegistry.register({
   id: "klondike",
   name: "Solitario Klondike (Española)",
@@ -7,32 +7,54 @@ window.MesaRegistry.register({
   usesDeckSize: true,
   usesAiCount: false,
   shortSummary: "Sube cada palo desde el As hasta el Rey alternando Oros/Copas con Espadas/Bastos.",
-  instructionsPlain: "En Solitario Klondike con baraja española debes subir cada palo desde el As hasta el Rey en las bases superiores.",
+  instructionsPlain: "En Solitario Klondike con baraja española debes subir cada palo desde el As hasta el Rey en las bases superiores, bajando en las columnas de mayor a menor y alternando palos.",
   instructionsHtml: `
     <h3>Objetivo</h3>
     <p>Completa los 4 palos en orden ascendente desde el <strong>As</strong> hasta el <strong>Rey</strong> en las bases superiores.</p>
+    <h3>Reglas en columnas</h3>
+    <ul>
+      <li>Baja de mayor a menor (en baraja de 40 cartas, tras la <strong>Sota</strong> va el <strong>7</strong>).</li>
+      <li>Alterna palos de distinto grupo (<strong>Oros/Copas</strong> con <strong>Espadas/Bastos</strong>).</li>
+      <li>En huecos vacíos solo se puede colocar un <strong>Rey</strong> (o grupo encabezado por Rey).</li>
+    </ul>
   `,
 
   isWarm(suit) {
     return suit === "oros" || suit === "copas";
   },
 
-  canStackTableau(movingCard, targetCard) {
+  getRanksForState(state) {
+    const size = (state && state.deckSize) || 40;
+    return window.MesaDecks.getSpanishRanks(size);
+  },
+
+  canStackTableau(movingCard, targetCard, state) {
     if (!targetCard) return movingCard.rank === 12;
     if (!targetCard.faceUp) return false;
     const diffSuitGroup = this.isWarm(movingCard.suit) !== this.isWarm(targetCard.suit);
-    return diffSuitGroup && movingCard.rank === targetCard.rank - 1;
+    if (!diffSuitGroup) return false;
+
+    const ranks = this.getRanksForState(state);
+    const movingIdx = ranks.indexOf(movingCard.rank);
+    const targetIdx = ranks.indexOf(targetCard.rank);
+    return movingIdx !== -1 && targetIdx !== -1 && movingIdx === targetIdx - 1;
   },
 
-  canStackFoundation(card, pile) {
+  canStackFoundation(card, pile, state) {
     if (!card) return false;
     if (pile.length === 0) return card.rank === 1;
     const top = pile[pile.length - 1];
-    return top.suit === card.suit && card.rank === top.rank + 1;
+    if (top.suit !== card.suit) return false;
+
+    const ranks = this.getRanksForState(state);
+    const cardIdx = ranks.indexOf(card.rank);
+    const topIdx = ranks.indexOf(top.rank);
+    return cardIdx !== -1 && topIdx !== -1 && cardIdx === topIdx + 1;
   },
 
   init(ctx) {
-    const deck = window.MesaDecks.shuffle(window.MesaDecks.createSpanishDeck(ctx.deckSize, false));
+    const deckSize = Number(ctx.deckSize) || 40;
+    const deck = window.MesaDecks.shuffle(window.MesaDecks.createSpanishDeck(deckSize, false));
     const cols = [];
     for (let c = 0; c < 7; c++) {
       const col = [];
@@ -44,6 +66,7 @@ window.MesaRegistry.register({
       cols.push(col);
     }
     return {
+      deckSize,
       stock: deck,
       waste: [],
       foundations: [[], [], [], []],
@@ -62,7 +85,7 @@ window.MesaRegistry.register({
 
   checkWin(state, ctx) {
     const total = state.foundations.reduce((acc, p) => acc + p.length, 0);
-    const target = state.foundations.length * (ctx.deckSize === 48 ? 12 : 10);
+    const target = state.foundations.length * (state.deckSize === 48 ? 12 : 10);
     if (total === target && !state.won) {
       state.won = true;
       if (!state.pointsAwarded) {
@@ -99,7 +122,7 @@ window.MesaRegistry.register({
       const card = state.waste[state.waste.length - 1];
       if (!card) return;
       for (let f = 0; f < 4; f++) {
-        if (this.canStackFoundation(card, state.foundations[f])) {
+        if (this.canStackFoundation(card, state.foundations[f], state)) {
           ctx.pushUndo();
           state.foundations[f].push(state.waste.pop());
           state.selected = null;
@@ -128,7 +151,7 @@ window.MesaRegistry.register({
 
       if (source.cardIdx === col.length - 1) {
         for (let f = 0; f < 4; f++) {
-          if (this.canStackFoundation(card, state.foundations[f])) {
+          if (this.canStackFoundation(card, state.foundations[f], state)) {
             ctx.pushUndo();
             state.foundations[f].push(col.pop());
             state.selected = null;
@@ -159,7 +182,7 @@ window.MesaRegistry.register({
 
     if (state.selected.zone === "waste") {
       const card = state.waste[state.waste.length - 1];
-      if (card && this.canStackTableau(card, targetTop)) {
+      if (card && this.canStackTableau(card, targetTop, state)) {
         ctx.pushUndo();
         targetCol.push(state.waste.pop());
         state.selected = null;
@@ -170,7 +193,7 @@ window.MesaRegistry.register({
     } else if (state.selected.zone === "col") {
       const srcCol = state.cols[state.selected.colIdx];
       const movingSlice = srcCol.slice(state.selected.cardIdx);
-      if (movingSlice.length > 0 && this.canStackTableau(movingSlice[0], targetTop)) {
+      if (movingSlice.length > 0 && this.canStackTableau(movingSlice[0], targetTop, state)) {
         ctx.pushUndo();
         srcCol.splice(state.selected.cardIdx);
         targetCol.push(...movingSlice);
@@ -190,7 +213,7 @@ window.MesaRegistry.register({
 
     if (state.selected.zone === "waste") {
       const card = state.waste[state.waste.length - 1];
-      if (card && this.canStackFoundation(card, pile)) {
+      if (card && this.canStackFoundation(card, pile, state)) {
         ctx.pushUndo();
         pile.push(state.waste.pop());
         state.selected = null;
@@ -202,7 +225,7 @@ window.MesaRegistry.register({
       const col = state.cols[state.selected.colIdx];
       if (state.selected.cardIdx === col.length - 1) {
         const card = col[col.length - 1];
-        if (card && this.canStackFoundation(card, pile)) {
+        if (card && this.canStackFoundation(card, pile, state)) {
           ctx.pushUndo();
           pile.push(col.pop());
           state.selected = null;
