@@ -1,6 +1,6 @@
-// Persistencia en localStorage para perfil, puntos y skins
+// Persistencia en localStorage para perfil, puntos, skins y sonido
 window.MesaStorage = (function () {
-  const KEY = "mesa_baraja_espanola_uno_v2";
+  const KEY = "mesa_baraja_espanola_uno_v4";
 
   const DEFAULTS = {
     profile: {
@@ -16,7 +16,8 @@ window.MesaStorage = (function () {
     preferences: {
       lastGameId: "escoba",
       aiCount: 3,
-      deckSize: 40
+      deckSize: 40,
+      soundEnabled: true
     }
   };
 

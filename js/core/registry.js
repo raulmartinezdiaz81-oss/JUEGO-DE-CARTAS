@@ -1,4 +1,4 @@
-// Registro central de juegos (permite añadir nuevos módulos fácilmente)
+// Registro central de juegos
 window.MesaRegistry = (function () {
   const games = new Map();
 
