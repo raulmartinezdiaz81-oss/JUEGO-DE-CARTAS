@@ -196,17 +196,10 @@ window.MesaModals = (function () {
 
     contentEl.innerHTML = `
       <div class="rich-guide">
-        <h3>🗂️ Estructura modular lista para GitHub</h3>
-        <p>Los juegos están separados en archivos independientes dentro de <span class="code-path">js/games/</span> para que puedas añadir más modos o editar reglas sin tocar el resto del proyecto:</p>
-        <ul>
-          <li><span class="code-path">js/games/spanish-*.js</span>: Juegos con baraja española (incluyendo La Escoba, Chinchón, Cinquillo, Julepe, Brisca y Solitarios).</li>
-          <li><span class="code-path">js/games/uno-classic.js</span>: Juego del UNO con cartas de colores, acciones y comodines.</li>
-          <li><span class="code-path">js/core/registry.js</span>: Registro central donde se conecta cada juego.</li>
-        </ul>
+        <h3>🔊 Efectos de sonido y cantos por voz</h3>
+        <p>La mesa incluye efectos de cartas y cantos hablados automáticos según cada juego: <strong>"¡UNO!"</strong> al quedarse a una carta, <strong>"¡Escoba!"</strong>, <strong>"¡Escalera!"</strong>, <strong>"¡Trío!"</strong>, <strong>"¡Chinchón!"</strong>, <strong>"¡Voy! / ¡Paso!"</strong> y <strong>"¡Brisca!"</strong>.</p>
         <h3>🎮 Juegos incluidos (${gamesList.length})</h3>
         <ul>${listHtml}</ul>
-        <h3>🔊 Lectura por voz y puntos</h3>
-        <p>Cada partida ganada suma puntos a tu perfil persistente y puedes pulsar <strong>Escuchar</strong> o abrir <strong>Instrucciones</strong> para oír las reglas en español.</p>
       </div>
     `;
     openModal("infoModal");
