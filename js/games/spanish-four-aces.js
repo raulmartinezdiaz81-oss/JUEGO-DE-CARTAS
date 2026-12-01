@@ -7,16 +7,10 @@ window.MesaRegistry.register({
   usesDeckSize: true,
   usesAiCount: false,
   shortSummary: "Sube cada palo desde el As hasta el Rey repartiendo desde el mazo a 4 columnas.",
-  instructionsPlain: "En el Solitario de los Cuatro Ases debes colocar cada As arriba y subir las cartas de su mismo palo en orden ascendente hasta el Rey. Pulsa el mazo para repartir una carta a cada una de las 4 columnas inferiores.",
+  instructionsPlain: "En el Solitario de los Cuatro Ases debes colocar cada As arriba y subir las cartas de su mismo palo en orden ascendente hasta el Rey.",
   instructionsHtml: `
     <h3>Objetivo</h3>
     <p>Lleva las cartas de cada palo en orden ascendente (As, 2, 3... hasta Rey) a sus 4 bases superiores.</p>
-    <h3>Reglas</h3>
-    <ul>
-      <li>Pulsa el <strong>Mazo</strong> para repartir una carta boca arriba en cada una de las 4 columnas.</li>
-      <li>Puedes mover la carta superior de cualquier columna a su base si coincide en palo y va justo un punto por encima.</li>
-      <li>Los huecos vacíos en las columnas pueden rellenarse con cualquier carta superior disponible.</li>
-    </ul>
   `,
 
   init(ctx) {
@@ -47,12 +41,13 @@ window.MesaRegistry.register({
         state.pointsAwarded = true;
         ctx.awardPoints(40);
       }
-      ctx.setStatus("¡Solitario de los Cuatro Ases completado! +40 puntos.");
+      ctx.setStatus("¡Has ganado el Solitario de los Cuatro Ases! +40 puntos.");
     }
   },
 
   dealRow(state, ctx) {
     if (state.stock.length === 0) {
+      window.MesaSound.playError();
       ctx.setStatus("Ya no quedan cartas en el mazo.");
       return;
     }
@@ -61,6 +56,7 @@ window.MesaRegistry.register({
     for (let i = 0; i < 4 && state.stock.length > 0; i++) {
       state.cols[i].push(state.stock.pop());
     }
+    window.MesaSound.playDraw();
     ctx.setStatus("Repartida una fila en las 4 columnas.");
     ctx.render();
   },
@@ -101,6 +97,7 @@ window.MesaRegistry.register({
                 ctx.pushUndo();
                 pile.push(col.pop());
                 state.selectedCol = null;
+                window.MesaSound.playCapture();
                 this.checkWin(state, ctx);
                 ctx.render();
               }
@@ -127,6 +124,7 @@ window.MesaRegistry.register({
                 ctx.pushUndo();
                 col.push(src.pop());
                 state.selectedCol = null;
+                window.MesaSound.playCard();
                 ctx.render();
               }
             }
@@ -145,11 +143,14 @@ window.MesaRegistry.register({
                     ctx.pushUndo();
                     state.foundations[f].push(col.pop());
                     state.selectedCol = null;
+                    window.MesaSound.playCapture();
+                    if (card.rank === 1) window.MesaSound.sayCallout(`¡As de ${card.suitLabel}!`);
                     this.checkWin(state, ctx);
                     ctx.render();
                     return;
                   }
                 }
+                window.MesaSound.playCard();
                 state.selectedCol = state.selectedCol === c ? null : c;
                 ctx.render();
               }

@@ -6,17 +6,11 @@ window.MesaRegistry.register({
   categoryLabel: "Contra IA",
   usesDeckSize: true,
   usesAiCount: true,
-  shortSummary: "Decide si 'Vas' o 'Pasas' según el triunfo; si vas y no haces baza, te llevas Julepe.",
-  instructionsPlain: "En el Julepe se marca un palo de triunfo y cada jugador decide si Va o Pasa. Quienes van juegan bazas intentando ganar al menos una. Si vas y no haces ninguna baza, sufres julepe y pierdes puntos. Gana quien sume más puntos tras las rondas.",
+  shortSummary: "Canta '¡Voy!' o '¡Paso!' según el triunfo; si vas y no haces baza, te llevas ¡Julepe!",
+  instructionsPlain: "En el Julepe se marca un palo de triunfo y cada jugador canta si Va o Pasa. Si vas y no haces ninguna baza, sufres julepe.",
   instructionsHtml: `
     <h3>Objetivo</h3>
-    <p>Suma puntos ganando bazas cuando decidas <strong>Ir</strong> y evita llevarte <strong>Julepe</strong> (ir y no ganar ninguna baza).</p>
-    <h3>Reglas</h3>
-    <ul>
-      <li>Se muestra la carta de <strong>Triunfo</strong>. En tu turno de decisión pulsa <strong>Voy</strong> o <strong>Paso</strong>.</li>
-      <li>Quienes vayan juegan cartas para llevarse la baza (el triunfo supera a los demás palos).</li>
-      <li>Si vas y haces 0 bazas, recibes penalización de <strong>Julepe</strong> (-10 pts). Si haces bazas, ganas +10 pts por baza.</li>
-    </ul>
+    <p>Suma puntos ganando bazas cuando cantes <strong>¡Voy!</strong> y evita llevarte <strong>¡Julepe!</strong>.</p>
   `,
 
   powerRank(rank) {
@@ -68,6 +62,7 @@ window.MesaRegistry.register({
   decideBid(state, pIdx, go, ctx) {
     const p = state.players[pIdx];
     p.going = go;
+    window.MesaSound.sayCallout(`¡${p.name}: ${go ? "Voy" : "Paso"}!`, { chime: go });
     if (!go) {
       p.hand = [];
     }
@@ -75,7 +70,7 @@ window.MesaRegistry.register({
     if (undecided !== -1) {
       state.turnIdx = undecided;
       if (!state.players[undecided].isHuman) {
-        setTimeout(() => this.runAiStep(state, ctx), 450);
+        setTimeout(() => this.runAiStep(state, ctx), 650);
       }
       ctx.render();
       return;
@@ -92,7 +87,7 @@ window.MesaRegistry.register({
     ctx.setStatus("¡Comienzan las bazas del Julepe!");
     ctx.render();
     if (!state.players[state.turnIdx].isHuman) {
-      setTimeout(() => this.runAiStep(state, ctx), 450);
+      setTimeout(() => this.runAiStep(state, ctx), 650);
     }
   },
 
@@ -102,6 +97,7 @@ window.MesaRegistry.register({
     if (idx === -1) return;
     const [card] = p.hand.splice(idx, 1);
     state.tableCards.push({ playerIdx: pIdx, card });
+    window.MesaSound.playCard();
 
     const activePlayers = state.players.filter((pl) => pl.going);
     if (state.tableCards.length < activePlayers.length) {
@@ -112,7 +108,7 @@ window.MesaRegistry.register({
       state.turnIdx = next;
       ctx.render();
       if (!state.players[next].isHuman) {
-        setTimeout(() => this.runAiStep(state, ctx), 450);
+        setTimeout(() => this.runAiStep(state, ctx), 550);
       }
       return;
     }
@@ -135,6 +131,7 @@ window.MesaRegistry.register({
     state.players[best.playerIdx].tricks += 1;
     const winnerName = state.players[best.playerIdx].name;
     state.tableCards = [];
+    window.MesaSound.playCapture();
 
     const hasCardsLeft = state.players.some((pl) => pl.going && pl.hand.length > 0);
     if (!hasCardsLeft) {
@@ -146,17 +143,19 @@ window.MesaRegistry.register({
     ctx.setStatus(`Baza para ${winnerName}.`);
     ctx.render();
     if (!state.players[state.turnIdx].isHuman) {
-      setTimeout(() => this.runAiStep(state, ctx), 450);
+      setTimeout(() => this.runAiStep(state, ctx), 550);
     }
   },
 
   scoreRound(state, ctx) {
     state.phase = "finished";
     const summary = [];
+    let julepeNames = [];
     for (const p of state.players) {
       if (p.going) {
         if (p.tricks === 0) {
           p.sessionPts -= 10;
+          julepeNames.push(p.name);
           summary.push(`${p.name}: JULEPE (-10)`);
         } else {
           const gained = p.tricks * 10;
@@ -168,7 +167,10 @@ window.MesaRegistry.register({
         summary.push(`${p.name}: pasó`);
       }
     }
-    ctx.setStatus("Fin de mano — " + summary.join(" · "));
+    if (julepeNames.length > 0) {
+      window.MesaSound.sayCallout(`¡Julepe para ${julepeNames.join(" y ")}!`);
+    }
+    ctx.setStatus("Partida finalizada: " + summary.join(" · "));
     ctx.render();
   },
 

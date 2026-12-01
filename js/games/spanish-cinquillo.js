@@ -6,17 +6,11 @@ window.MesaRegistry.register({
   categoryLabel: "Contra IA",
   usesDeckSize: true,
   usesAiCount: true,
-  shortSummary: "Coloca el 5 de cada palo y construye escaleras hacia arriba y hacia abajo hasta vaciar tu mano.",
-  instructionsPlain: "En el Cinquillo se empieza colocando el 5 de cada palo en la mesa. A partir de cada 5 puedes colocar cartas consecutivas hacia arriba y hacia abajo del mismo palo. Si no puedes jugar ninguna carta, pasas turno. Gana quien se quede sin cartas primero.",
+  shortSummary: "Coloca el 5 de cada palo y construye escaleras; canta el 5 y ¡Última carta! al quedarte a 1.",
+  instructionsPlain: "En el Cinquillo se empieza colocando el 5 de cada palo en la mesa y construyendo escaleras hacia arriba y hacia abajo. Si te queda una sola carta se anuncia en voz alta.",
   instructionsHtml: `
     <h3>Objetivo</h3>
     <p>Sé el primero en quedarte sin cartas en la mano construyendo las escaleras de cada palo desde el <strong>5</strong>.</p>
-    <h3>Reglas</h3>
-    <ul>
-      <li>El <strong>5</strong> de cualquier palo puede colocarse en su fila correspondiente.</li>
-      <li>Una vez puesto el 5, puedes añadir la carta inferior inmediata (4, 3, 2, As) o superior inmediata (6, 7, Sota, Caballo, Rey) del mismo palo.</li>
-      <li>Pulsa una carta válida de tu mano para jugarla, o <strong>Pasar turno</strong> si no tienes jugada.</li>
-    </ul>
   `,
 
   init(ctx) {
@@ -69,16 +63,23 @@ window.MesaRegistry.register({
     p.hand.splice(idx, 1);
     lane.push(card);
     lane.sort((a, b) => a.rank - b.rank);
+    window.MesaSound.playCard();
 
     if (p.hand.length === 0) {
       state.winner = p;
       if (p.isHuman) {
         ctx.awardPoints(30);
-        ctx.setStatus(`¡Ganaste el Cinquillo! +30 puntos.`);
+        ctx.setStatus(`¡Has ganado el Cinquillo! +30 puntos.`);
       } else {
-        ctx.setStatus(`Partida terminada: ${p.name} vació su mano primero.`);
+        ctx.setStatus(`Partida finalizada: ${p.name} vació su mano primero.`);
       }
       return true;
+    }
+
+    if (p.hand.length === 1) {
+      window.MesaSound.sayCallout(`¡${p.name}: Última carta!`);
+    } else if (card.rank === 5) {
+      window.MesaSound.sayCallout(`¡${p.name}: Cinco de ${card.suitLabel}!`);
     }
     return true;
   },
@@ -88,7 +89,7 @@ window.MesaRegistry.register({
     state.turnIdx = (state.turnIdx + 1) % state.players.length;
     const nextP = state.players[state.turnIdx];
     if (!nextP.isHuman) {
-      setTimeout(() => this.runAiTurn(state, ctx), 500);
+      setTimeout(() => this.runAiTurn(state, ctx), 600);
     } else {
       ctx.setStatus("Tu turno en el Cinquillo.");
       ctx.render();
@@ -108,6 +109,7 @@ window.MesaRegistry.register({
       ctx.render();
       if (!state.winner) this.advanceTurn(state, ctx);
     } else {
+      window.MesaSound.sayCallout(`${ai.name}: Paso`, { chime: false });
       ctx.setStatus(`${ai.name} pasa turno.`);
       this.advanceTurn(state, ctx);
     }
@@ -167,6 +169,7 @@ window.MesaRegistry.register({
           onClick: () => {
             if (!isHumanTurn) return;
             if (!ok) {
+              window.MesaSound.playError();
               ctx.setStatus("Esa carta aún no encaja en su escalera (empieza por el 5 o sigue los extremos).");
               return;
             }
@@ -188,6 +191,7 @@ window.MesaRegistry.register({
     btnPass.disabled = !isHumanTurn;
     btnPass.onclick = () => {
       ctx.pushUndo();
+      window.MesaSound.sayCallout(`${human.name}: Paso`, { chime: false });
       this.advanceTurn(state, ctx);
     };
     actBar.appendChild(btnPass);

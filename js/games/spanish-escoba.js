@@ -6,8 +6,8 @@ window.MesaRegistry.register({
   categoryLabel: "Contra IA",
   usesDeckSize: true,
   usesAiCount: true,
-  shortSummary: "Captura cartas de la mesa que sumen 15 con tu carta; si limpias toda la mesa haces ¡Escoba!",
-  instructionsPlain: "En La Escoba juegas con baraja española sumando 15. Las figuras valen: Sota 8, Caballo 9 y Rey 10, y los números del 1 al 7 su valor. Selecciona una carta de tu mano y una o varias cartas de la mesa que sumen 15 junto con la tuya para capturarlas. Si dejas la mesa vacía haces una escoba y ganas un punto extra. Si no puedes sumar 15, descarta una carta a la mesa.",
+  shortSummary: "Captura cartas de la mesa que sumen 15 con tu carta; si limpias toda la mesa canta ¡Escoba!",
+  instructionsPlain: "En La Escoba juegas con baraja española sumando 15. Las figuras valen: Sota 8, Caballo 9 y Rey 10, y los números del 1 al 7 su valor. Selecciona una carta de tu mano y una o varias cartas de la mesa que sumen 15 junto con la tuya para capturarlas. Si dejas la mesa vacía haces una escoba.",
   instructionsHtml: `
     <h3>Objetivo</h3>
     <p>Captura cartas de la mesa sumando <strong>15</strong> y haz <strong>¡Escoba!</strong> cuando dejes la mesa completamente vacía.</p>
@@ -15,12 +15,6 @@ window.MesaRegistry.register({
     <ul>
       <li><strong>As a 7</strong>: valen de <strong>1 a 7</strong> puntos.</li>
       <li><strong>Sota (10)</strong>: vale <strong>8</strong> · <strong>Caballo (11)</strong>: vale <strong>9</strong> · <strong>Rey (12)</strong>: vale <strong>10</strong>.</li>
-    </ul>
-    <h3>Cómo jugar</h3>
-    <ul>
-      <li>Toca una carta de tu mano y toca una o varias cartas de la mesa cuya suma total sea <strong>15</strong>.</li>
-      <li>Pulsa <strong>Capturar suma 15</strong> para llevarte las cartas (si dejas la mesa a 0 cartas, sumas <strong>+1 Escoba</strong>).</li>
-      <li>Si no puedes o no quieres capturar, selecciona una carta de tu mano y pulsa <strong>Dejar carta en mesa</strong>.</li>
     </ul>
   `,
 
@@ -59,6 +53,7 @@ window.MesaRegistry.register({
         }
       }
     }
+    window.MesaSound.playDraw();
     return true;
   },
 
@@ -119,6 +114,9 @@ window.MesaRegistry.register({
       madeEscoba = true;
       p.escobas += 1;
       if (p.isHuman) ctx.awardPoints(10);
+      window.MesaSound.sayCallout(`¡${p.name}: Escoba!`);
+    } else {
+      window.MesaSound.playCapture();
     }
 
     return madeEscoba;
@@ -128,13 +126,13 @@ window.MesaRegistry.register({
     const p = state.players[pIdx];
     p.hand = p.hand.filter((c) => c.id !== handCard.id);
     state.table.push(handCard);
+    window.MesaSound.playCard();
   },
 
   endMatchIfNeeded(state, ctx) {
     const anyHand = state.players.some((p) => p.hand.length > 0);
     if (anyHand || state.stock.length > 0) return false;
 
-    // Las cartas restantes en la mesa van al último que capturó
     if (state.table.length > 0 && state.players[state.lastCapturerIdx]) {
       state.players[state.lastCapturerIdx].captured.push(...state.table);
       state.table = [];
@@ -151,16 +149,16 @@ window.MesaRegistry.register({
       if (p.captured.length === maxCards) pts += 1;
       if (orosCount === maxOros) pts += 1;
       if (hasSieteOros) pts += 1;
-      return { player: p, pts, cardsCount: p.captured.length, orosCount, hasSieteOros };
+      return { player: p, pts };
     });
 
     results.sort((a, b) => b.pts - a.pts);
     const winner = results[0];
     if (winner.player.isHuman) {
       ctx.awardPoints(40);
-      ctx.setStatus(`¡Ganaste La Escoba con ${winner.pts} puntos de ronda! +40 pts extra.`);
+      ctx.setStatus(`¡Has ganado La Escoba con ${winner.pts} puntos de ronda! +40 pts extra.`);
     } else {
-      ctx.setStatus(`Fin de la partida. Ganó ${winner.player.name} (${winner.pts} pts).`);
+      ctx.setStatus(`Partida finalizada: Ganó ${winner.player.name} (${winner.pts} pts).`);
     }
     return true;
   },
@@ -181,7 +179,7 @@ window.MesaRegistry.register({
 
     ctx.render();
     if (!state.finished && !state.players[state.turnIdx].isHuman) {
-      setTimeout(() => this.runAiTurn(state, ctx), 550);
+      setTimeout(() => this.runAiTurn(state, ctx), 650);
     }
   },
 
@@ -264,6 +262,7 @@ window.MesaRegistry.register({
             title: `Valor Escoba: ${this.escobaValue(tCard.rank)}`,
             onClick: () => {
               if (state.finished || state.turnIdx !== 0) return;
+              window.MesaSound.playCard();
               if (isSel) {
                 state.selectedTableIds = state.selectedTableIds.filter((id) => id !== tCard.id);
               } else {
@@ -314,6 +313,7 @@ window.MesaRegistry.register({
           title: `Valor Escoba: ${this.escobaValue(card.rank)}`,
           onClick: () => {
             if (!isHumanTurn) return;
+            window.MesaSound.playCard();
             state.selectedHandId = state.selectedHandId === card.id ? null : card.id;
             ctx.render();
           }

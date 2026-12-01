@@ -6,17 +6,11 @@ window.MesaRegistry.register({
   categoryLabel: "Contra IA",
   usesDeckSize: true,
   usesAiCount: true,
-  shortSummary: "Gana bazas con cartas de valor (As=11, Tres=10, Rey=4, Caballo=3, Sota=2) y el palo de triunfo.",
-  instructionsPlain: "En la Brisca cada jugador recibe 3 cartas y se descubre el palo de triunfo. El As vale 11 puntos, el Tres vale 10, el Rey 4, el Caballo 3 y la Sota 2. El triunfo manda sobre los demás palos. Suma más puntos de baza que tus rivales.",
+  shortSummary: "Gana bazas con cartas de valor (As=11, Tres=10, Rey=4, Caballo=3, Sota=2) y canta ¡Brisca!",
+  instructionsPlain: "En la Brisca cada jugador recibe 3 cartas y se descubre el palo de triunfo. El As vale 11 puntos y el Tres 10 puntos.",
   instructionsHtml: `
     <h3>Objetivo</h3>
     <p>Acumula más puntos de cartas ganadas en bazas que tus rivales.</p>
-    <h3>Valor de las cartas</h3>
-    <ul>
-      <li><strong>As</strong>: 11 pts · <strong>Tres</strong>: 10 pts · <strong>Rey</strong>: 4 pts · <strong>Caballo</strong>: 3 pts · <strong>Sota</strong>: 2 pts.</li>
-      <li>Las cartas del palo de <strong>Triunfo</strong> ganan a las de otros palos.</li>
-      <li>Tras cada baza se roba una carta del mazo mientras quede reserva.</li>
-    </ul>
   `,
 
   pointsOf(rank) {
@@ -72,12 +66,13 @@ window.MesaRegistry.register({
     if (idx === -1) return;
     const [card] = p.hand.splice(idx, 1);
     state.tableCards.push({ playerIdx: pIdx, card });
+    window.MesaSound.playCard();
 
     if (state.tableCards.length < state.players.length) {
       state.turnIdx = (pIdx + 1) % state.players.length;
       ctx.render();
       if (!state.players[state.turnIdx].isHuman) {
-        setTimeout(() => this.runAiTurn(state, ctx), 450);
+        setTimeout(() => this.runAiTurn(state, ctx), 550);
       }
       return;
     }
@@ -103,6 +98,12 @@ window.MesaRegistry.register({
     winner.capturedPts += trickPts;
     state.tableCards = [];
 
+    if (trickPts >= 15) {
+      window.MesaSound.sayCallout(`¡${winner.name}: Brisca de ${trickPts} puntos!`);
+    } else {
+      window.MesaSound.playCapture();
+    }
+
     let drawOrderIdx = best.playerIdx;
     for (let step = 0; step < state.players.length; step++) {
       const pl = state.players[(drawOrderIdx + step) % state.players.length];
@@ -121,9 +122,9 @@ window.MesaRegistry.register({
       const top = sorted[0];
       if (top.isHuman) {
         ctx.awardPoints(40);
-        ctx.setStatus(`¡Ganaste la Brisca con ${top.capturedPts} tantos! +40 puntos.`);
+        ctx.setStatus(`¡Has ganado la Brisca con ${top.capturedPts} tantos! +40 puntos.`);
       } else {
-        ctx.setStatus(`Partida finalizada. Ganó ${top.name} con ${top.capturedPts} tantos.`);
+        ctx.setStatus(`Partida finalizada: Ganó ${top.name} con ${top.capturedPts} tantos.`);
       }
       ctx.render();
       return;
@@ -133,7 +134,7 @@ window.MesaRegistry.register({
     ctx.setStatus(`${winner.name} gana la baza (+${trickPts} tantos).`);
     ctx.render();
     if (!state.players[state.turnIdx].isHuman) {
-      setTimeout(() => this.runAiTurn(state, ctx), 450);
+      setTimeout(() => this.runAiTurn(state, ctx), 550);
     }
   },
 

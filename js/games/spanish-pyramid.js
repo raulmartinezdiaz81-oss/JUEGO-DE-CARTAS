@@ -7,16 +7,10 @@ window.MesaRegistry.register({
   usesDeckSize: true,
   usesAiCount: false,
   shortSummary: "Elimina cartas libres que sumen 12 (o Reyes de valor 12) hasta despejar la pirámide.",
-  instructionsPlain: "En Pirámide Suma 12 con baraja española los Reyes valen 12 y se eliminan solos. Las demás cartas valen su número y puedes eliminar parejas de cartas descubiertas que sumen 12, como un 11 y un 1, un 10 y un 2, o un 7 y un 5.",
+  instructionsPlain: "En Pirámide Suma 12 con baraja española los Reyes valen 12 y se eliminan solos. Las demás cartas valen su número y puedes eliminar parejas que sumen 12.",
   instructionsHtml: `
     <h3>Objetivo</h3>
     <p>Limpia la pirámide emparejando cartas libres que sumen <strong>12</strong>.</p>
-    <h3>Reglas</h3>
-    <ul>
-      <li>Un <strong>Rey (12)</strong> libre se elimina con un solo toque.</li>
-      <li>Dos cartas libres cuyos valores sumen <strong>12</strong> (por ejemplo: 11+1, 10+2, 7+5, 6+6) se retiran juntas.</li>
-      <li>Usa el <strong>Mazo / Descarte</strong> para obtener cartas extra que sumen 12 con las de la pirámide.</li>
-    </ul>
   `,
 
   init(ctx) {
@@ -51,7 +45,7 @@ window.MesaRegistry.register({
     if (remaining === 0 && !state.pointsAwarded) {
       state.pointsAwarded = true;
       ctx.awardPoints(60);
-      ctx.setStatus("¡Pirámide despejada por completo! +60 puntos.");
+      ctx.setStatus("¡Has ganado! Pirámide despejada por completo. +60 puntos.");
     }
   },
 
@@ -60,9 +54,11 @@ window.MesaRegistry.register({
     state.selected = null;
     if (state.stock.length > 0) {
       state.waste.push(state.stock.pop());
+      window.MesaSound.playDraw();
     } else if (state.waste.length > 0) {
       state.stock = state.waste.reverse();
       state.waste = [];
+      window.MesaSound.playDraw();
     }
     ctx.render();
   },
@@ -73,6 +69,7 @@ window.MesaRegistry.register({
       ctx.pushUndo();
       this.removeRef(state, ref);
       state.selected = null;
+      window.MesaSound.playCapture();
       ctx.setStatus("Rey (12) eliminado.");
       this.checkWin(state, ctx);
       ctx.render();
@@ -80,6 +77,7 @@ window.MesaRegistry.register({
     }
 
     if (!state.selected) {
+      window.MesaSound.playCard();
       state.selected = { ref, card };
       ctx.render();
       return;
@@ -101,9 +99,11 @@ window.MesaRegistry.register({
       this.removeRef(state, state.selected.ref);
       this.removeRef(state, ref);
       state.selected = null;
-      ctx.setStatus(`Pareja que suma 12 eliminada.`);
+      window.MesaSound.playCapture();
+      ctx.setStatus("Pareja que suma 12 eliminada.");
       this.checkWin(state, ctx);
     } else {
+      window.MesaSound.playError();
       state.selected = { ref, card };
       ctx.setStatus("No suman 12. Nueva carta seleccionada.");
     }
@@ -150,6 +150,7 @@ window.MesaRegistry.register({
             title: exposed ? "Carta libre" : "Bloqueada por cartas inferiores",
             onClick: () => {
               if (!exposed) {
+                window.MesaSound.playError();
                 ctx.setStatus("Libera primero las cartas que cubren esta posición.");
                 return;
               }

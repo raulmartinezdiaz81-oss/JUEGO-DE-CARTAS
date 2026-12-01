@@ -7,16 +7,10 @@ window.MesaRegistry.register({
   usesDeckSize: true,
   usesAiCount: false,
   shortSummary: "Sube cada palo desde el As hasta el Rey alternando Oros/Copas con Espadas/Bastos.",
-  instructionsPlain: "En Solitario Klondike con baraja española debes subir cada palo desde el As hasta el Rey en las bases superiores. En las columnas inferiores ordena las cartas en orden descendente alternando grupos cálidos de Oros y Copas con grupos oscuros de Espadas y Bastos.",
+  instructionsPlain: "En Solitario Klondike con baraja española debes subir cada palo desde el As hasta el Rey en las bases superiores.",
   instructionsHtml: `
     <h3>Objetivo</h3>
     <p>Completa los 4 palos en orden ascendente desde el <strong>As</strong> hasta el <strong>Rey</strong> en las bases superiores.</p>
-    <h3>Reglas</h3>
-    <ul>
-      <li>Toca el <strong>Mazo</strong> para pasar cartas al <strong>Descarte</strong> (o reciclarlo cuando se agote).</li>
-      <li>En las columnas del tablero, coloca cartas en orden descendente (por ejemplo, Caballo sobre Rey) alternando <strong>Cálidos</strong> (Oros/Copas) y <strong>Oscuros</strong> (Espadas/Bastos).</li>
-      <li>Solo un <strong>Rey</strong> o grupo encabezado por un Rey puede ocupar una columna vacía.</li>
-    </ul>
   `,
 
   isWarm(suit) {
@@ -86,6 +80,7 @@ window.MesaRegistry.register({
       const card = state.stock.pop();
       card.faceUp = true;
       state.waste.push(card);
+      window.MesaSound.playDraw();
       ctx.setStatus(`Robaste ${window.MesaDecks.describeCard(card)}.`);
     } else if (state.waste.length > 0) {
       state.stock = state.waste.reverse().map((c) => {
@@ -93,6 +88,7 @@ window.MesaRegistry.register({
         return c;
       });
       state.waste = [];
+      window.MesaSound.playDraw();
       ctx.setStatus("Mazo reciclado desde el descarte.");
     }
     ctx.render();
@@ -107,11 +103,14 @@ window.MesaRegistry.register({
           ctx.pushUndo();
           state.foundations[f].push(state.waste.pop());
           state.selected = null;
+          window.MesaSound.playCapture();
+          if (card.rank === 12) window.MesaSound.sayCallout(`¡${card.suitLabel} completado!`);
           this.checkWin(state, ctx);
           ctx.render();
           return;
         }
       }
+      window.MesaSound.playCard();
       state.selected =
         state.selected && state.selected.zone === "waste" ? null : { zone: "waste" };
       ctx.render();
@@ -133,6 +132,8 @@ window.MesaRegistry.register({
             ctx.pushUndo();
             state.foundations[f].push(col.pop());
             state.selected = null;
+            window.MesaSound.playCapture();
+            if (card.rank === 12) window.MesaSound.sayCallout(`¡${card.suitLabel} completado!`);
             this.revealTops(state);
             this.checkWin(state, ctx);
             ctx.render();
@@ -141,6 +142,7 @@ window.MesaRegistry.register({
         }
       }
 
+      window.MesaSound.playCard();
       if (state.selected && state.selected.zone === "col" && state.selected.colIdx === source.colIdx && state.selected.cardIdx === source.cardIdx) {
         state.selected = null;
       } else {
@@ -161,6 +163,7 @@ window.MesaRegistry.register({
         ctx.pushUndo();
         targetCol.push(state.waste.pop());
         state.selected = null;
+        window.MesaSound.playCard();
         ctx.render();
         return true;
       }
@@ -172,6 +175,7 @@ window.MesaRegistry.register({
         srcCol.splice(state.selected.cardIdx);
         targetCol.push(...movingSlice);
         state.selected = null;
+        window.MesaSound.playCard();
         this.revealTops(state);
         ctx.render();
         return true;
@@ -190,6 +194,7 @@ window.MesaRegistry.register({
         ctx.pushUndo();
         pile.push(state.waste.pop());
         state.selected = null;
+        window.MesaSound.playCapture();
         this.checkWin(state, ctx);
         ctx.render();
       }
@@ -201,6 +206,7 @@ window.MesaRegistry.register({
           ctx.pushUndo();
           pile.push(col.pop());
           state.selected = null;
+          window.MesaSound.playCapture();
           this.revealTops(state);
           this.checkWin(state, ctx);
           ctx.render();

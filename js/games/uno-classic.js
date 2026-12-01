@@ -1,4 +1,4 @@
-// Juego del UNO con cartas de colores, acciones y comodines
+// Juego del UNO con sonidos y canto automático de "¡<Nombre>, UNO!" al quedarse a 1 carta
 window.MesaRegistry.register({
   id: "uno",
   name: "UNO Clásico (vs IA)",
@@ -6,17 +6,16 @@ window.MesaRegistry.register({
   categoryLabel: "Cartas UNO",
   usesDeckSize: false,
   usesAiCount: true,
-  shortSummary: "Descarta cartas por color, número o símbolo; usa Salta, Reversa, +2 y Comodines para quedarte sin cartas.",
-  instructionsPlain: "En el UNO juega una carta que coincida en color, número o símbolo con la carta central del descarte, o usa un comodín. Las cartas de acción saltan turno, invierten sentido o hacen robar cartas. Sé el primero en vaciar tu mano y gana puntos.",
+  shortSummary: "Descarta cartas por color o símbolo; cuando a un jugador le quede 1 carta canta su nombre y ¡UNO!",
+  instructionsPlain: "En el UNO juega una carta que coincida en color, número o símbolo con el descarte, o usa un comodín. Cuando a cualquier jugador le quede una sola carta dirá su nombre y ¡UNO!",
   instructionsHtml: `
     <h3>Objetivo</h3>
     <p>Sé el primero en quedarte sin cartas en la mano.</p>
-    <h3>Reglas esenciales</h3>
+    <h3>Reglas y canto de ¡UNO!</h3>
     <ul>
       <li>Puedes tirar una carta si coincide en <strong>color</strong>, <strong>número</strong> o <strong>símbolo</strong> con la carta superior del descarte.</li>
       <li>Los comodines (<strong>🌈</strong> y <strong>+4</strong>) pueden jugarse en cualquier momento y te permiten elegir color.</li>
-      <li><strong>⊘ Salta</strong> salta al siguiente jugador, <strong>⇄ Reversa</strong> cambia el sentido, y <strong>+2 / +4</strong> hacen robar cartas al siguiente.</li>
-      <li>Si no puedes o prefieres no jugar, pulsa <strong>Robar carta</strong>.</li>
+      <li>Cuando tú o cualquiera de los rivales os quedéis con <strong>1 sola carta</strong>, la mesa cantará automáticamente el nombre del jugador y <strong>"¡UNO!"</strong>.</li>
     </ul>
   `,
 
@@ -100,16 +99,24 @@ window.MesaRegistry.register({
     state.activeColor = card.color === "wild" ? (chosenColor || "red") : card.color;
     state.pendingWildCardId = null;
 
+    window.MesaSound.playCard();
+
     if (p.hand.length === 0) {
       state.winner = p;
       if (p.isHuman) {
         ctx.awardPoints(45);
-        ctx.setStatus(`¡UNO! Ganaste la partida. +45 puntos.`);
+        ctx.setStatus(`¡UNO! Has ganado la partida. +45 puntos.`);
       } else {
         ctx.setStatus(`Partida finalizada: ${p.name} se quedó sin cartas.`);
       }
       ctx.render();
       return;
+    }
+
+    // Canto automático de "<Nombre>, ¡UNO!" cuando queda 1 carta
+    const saidUno = p.hand.length === 1;
+    if (saidUno) {
+      window.MesaSound.sayCallout(`¡${p.name}, UNO!`);
     }
 
     let stepAdvance = 1;
@@ -139,12 +146,16 @@ window.MesaRegistry.register({
       infoMsg = `${p.name} lanzó +4 (${this.colorSpanish(state.activeColor)}) a ${state.players[targetIdx].name}.`;
     }
 
+    if (saidUno) {
+      infoMsg = `🗣️ ¡${p.name}, UNO! — ` + infoMsg;
+    }
+
     state.turnIdx = this.nextIndex(state, stepAdvance);
     ctx.setStatus(infoMsg);
     ctx.render();
 
     if (!state.players[state.turnIdx].isHuman) {
-      setTimeout(() => this.runAiTurn(state, ctx), 550);
+      setTimeout(() => this.runAiTurn(state, ctx), saidUno ? 1100 : 650);
     }
   },
 
@@ -160,6 +171,7 @@ window.MesaRegistry.register({
       const pickCol = colors[Math.floor(Math.random() * colors.length)];
       this.commitCardPlay(state, aiIdx, playable, pickCol, ctx);
     } else {
+      window.MesaSound.playDraw();
       const drawn = this.drawFromStock(state, 1);
       ai.hand.push(...drawn);
       const afterDrawPlayable = ai.hand.find((c) => this.canPlay(c, state));
@@ -171,7 +183,7 @@ window.MesaRegistry.register({
         ctx.setStatus(`${ai.name} robó una carta y pasó.`);
         ctx.render();
         if (!state.players[state.turnIdx].isHuman) {
-          setTimeout(() => this.runAiTurn(state, ctx), 550);
+          setTimeout(() => this.runAiTurn(state, ctx), 650);
         }
       }
     }
@@ -185,7 +197,7 @@ window.MesaRegistry.register({
       name: p.name,
       avatar: p.avatar,
       active: !state.winner && state.turnIdx === i + 1,
-      statsText: `${p.hand.length} carta${p.hand.length === 1 ? "" : "s"}`
+      statsText: `${p.hand.length} carta${p.hand.length === 1 ? " 🔥 ¡UNO!" : "s"}`
     }));
     container.appendChild(createOpponentsRow(opps));
 
@@ -200,13 +212,14 @@ window.MesaRegistry.register({
           onClick: () => {
             if (state.winner || state.turnIdx !== 0 || state.pendingWildCardId) return;
             ctx.pushUndo();
+            window.MesaSound.playDraw();
             const drawn = this.drawFromStock(state, 1);
             state.players[0].hand.push(...drawn);
             state.turnIdx = this.nextIndex(state, 1);
             ctx.setStatus(`Robaste ${drawn.length} carta.`);
             ctx.render();
             if (!state.players[state.turnIdx].isHuman) {
-              setTimeout(() => this.runAiTurn(state, ctx), 550);
+              setTimeout(() => this.runAiTurn(state, ctx), 650);
             }
           }
         })
@@ -257,7 +270,7 @@ window.MesaRegistry.register({
     const isHumanTurn = !state.winner && state.turnIdx === 0;
     const pZone = document.createElement("div");
     pZone.className = "player-zone";
-    pZone.innerHTML = `<div class="player-zone-header"><strong>${human.avatar} ${human.name} (${human.hand.length} cartas)</strong><span>Sentido: <strong>${state.direction === 1 ? "Horario ↻" : "Antihorario ↺"}</strong></span></div>`;
+    pZone.innerHTML = `<div class="player-zone-header"><strong>${human.avatar} ${human.name} (${human.hand.length} ${human.hand.length === 1 ? "carta 🔥 ¡UNO!" : "cartas"})</strong><span>Sentido: <strong>${state.direction === 1 ? "Horario ↻" : "Antihorario ↺"}</strong></span></div>`;
 
     const handRow = document.createElement("div");
     handRow.className = "hand-row";
@@ -269,11 +282,13 @@ window.MesaRegistry.register({
           onClick: () => {
             if (!isHumanTurn || state.pendingWildCardId) return;
             if (!this.canPlay(card, state)) {
+              window.MesaSound.playError();
               ctx.setStatus("Esa carta no coincide con el color, número o símbolo activo.");
               return;
             }
             ctx.pushUndo();
             if (card.color === "wild") {
+              window.MesaSound.playCard();
               state.pendingWildCardId = card.id;
               ctx.render();
             } else {
@@ -293,13 +308,14 @@ window.MesaRegistry.register({
     btnDraw.disabled = !isHumanTurn || Boolean(state.pendingWildCardId);
     btnDraw.onclick = () => {
       ctx.pushUndo();
+      window.MesaSound.playDraw();
       const drawn = this.drawFromStock(state, 1);
       state.players[0].hand.push(...drawn);
       state.turnIdx = this.nextIndex(state, 1);
       ctx.setStatus("Robaste una carta y pasó el turno.");
       ctx.render();
       if (!state.players[state.turnIdx].isHuman) {
-        setTimeout(() => this.runAiTurn(state, ctx), 550);
+        setTimeout(() => this.runAiTurn(state, ctx), 650);
       }
     };
     actBar.appendChild(btnDraw);
