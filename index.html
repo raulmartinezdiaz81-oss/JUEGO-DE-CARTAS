@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Mesa de Cartas — Baraja Española y UNO</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Barra superior compacta y adaptable -->
+    <header class="topbar" id="topbar">
+      <div class="topbar-left">
+        <button type="button" class="player-pill" id="btnOpenProfile" title="Personalizar jugador y puntos">
+          <span class="player-avatar" id="hudAvatar">😎</span>
+          <span class="player-meta">
+            <span class="player-name" id="hudName">Jugador</span>
+            <span class="player-title" id="hudTitle">Novato de Mesa</span>
+          </span>
+          <span class="player-points" id="hudPoints">0 pts</span>
+        </button>
+
+        <div class="game-selector-wrap">
+          <label for="gameSelect" class="sr-only">Elegir juego</label>
+          <select id="gameSelect" class="game-select" aria-label="Elegir juego"></select>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button type="button" class="icon-btn" id="btnUndo" title="Deshacer movimiento">↩️ <span class="btn-label">Deshacer</span></button>
+        <button type="button" class="icon-btn accent" id="btnNewGame" title="Nueva partida">🔄 <span class="btn-label">Nueva</span></button>
+        <button type="button" class="icon-btn" id="btnInstructions" title="Instrucciones y audio">📖 <span class="btn-label">Instrucciones</span></button>
+        <button type="button" class="icon-btn" id="btnInfo" title="Guía general y catálogo">ℹ️ <span class="btn-label">Info</span></button>
+        <button type="button" class="icon-btn" id="btnSkins" title="Aspecto y tapete">🎨 <span class="btn-label">Skins</span></button>
+      </div>
+    </header>
+
+    <!-- Cinta de estado y controles de partida -->
+    <section class="status-strip" id="statusStrip">
+      <div class="status-text-wrap">
+        <span class="mode-badge" id="modeBadge">Solitario</span>
+        <p class="status-msg" id="statusMsg">Cargando mesa de juego...</p>
+      </div>
+      <div class="quick-controls" id="quickControls">
+        <div class="control-group" id="aiCountGroup">
+          <label for="aiCountSelect">Rivales IA:</label>
+          <select id="aiCountSelect" class="mini-select">
+            <option value="1">1 IA</option>
+            <option value="2">2 IA</option>
+            <option value="3" selected>3 IA</option>
+          </select>
+        </div>
+        <div class="control-group" id="deckSizeGroup">
+          <label for="deckSizeSelect">Baraja:</label>
+          <select id="deckSizeSelect" class="mini-select">
+            <option value="40" selected>40 cartas</option>
+            <option value="48">48 cartas</option>
+          </select>
+        </div>
+        <button type="button" class="mini-btn" id="btnQuickListen" title="Escuchar instrucciones en voz alta">🔊 <span class="btn-label">Escuchar</span></button>
+      </div>
+    </section>
+
+    <!-- Tablero principal (se adapta a vertical y horizontal sin desbordar) -->
+    <main class="table-viewport" id="tableViewport">
+      <div class="game-board" id="gameBoard"></div>
+    </main>
+  </div>
+
+  <!-- Modal: Perfil del Jugador y Puntos -->
+  <div class="modal-backdrop hidden" id="profileModal" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="profileModalTitle">👤 Perfil del Jugador</h2>
+        <button type="button" class="close-btn" data-close-modal="profileModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="profile-summary-banner">
+          <div class="big-avatar" id="profilePreviewAvatar">😎</div>
+          <div>
+            <div class="profile-preview-name" id="profilePreviewName">Jugador</div>
+            <div class="profile-preview-sub"><span id="profilePreviewTitle">Novato de Mesa</span> · <strong id="profilePreviewPts">0 pts</strong></div>
+          </div>
+        </div>
+
+        <label class="field-label" for="playerNameInput">Nombre del jugador</label>
+        <input type="text" id="playerNameInput" class="text-input" maxlength="24" placeholder="Escribe tu nombre..." />
+
+        <label class="field-label" for="playerTitleSelect">Título / Estilo en la mesa</label>
+        <select id="playerTitleSelect" class="text-input">
+          <option value="Novato de Mesa">Novato de Mesa</option>
+          <option value="Tiburón de Bar">Tiburón de Bar</option>
+          <option value="Maestro del Envido">Maestro del Envido</option>
+          <option value="Estratega de Solitarios">Estratega de Solitarios</option>
+          <option value="Rey del Chinchón">Rey del Chinchón</option>
+          <option value="As del UNO">As del UNO</option>
+          <option value="Rey de la Escoba">Rey de la Escoba</option>
+        </select>
+
+        <label class="field-label">Elige tu avatar</label>
+        <div class="picker-grid" id="avatarPicker"></div>
+
+        <div class="modal-actions-row">
+          <button type="button" class="secondary-btn" id="btnResetPoints">Reiniciar puntos</button>
+          <button type="button" class="primary-btn" id="btnSaveProfile">Guardar perfil</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Skins (Tapete y Dorso de Cartas) -->
+  <div class="modal-backdrop hidden" id="skinsModal" role="dialog" aria-modal="true" aria-labelledby="skinsModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="skinsModalTitle">🎨 Skins de Mesa y Cartas</h2>
+        <button type="button" class="close-btn" data-close-modal="skinsModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <label class="field-label">Tapete de juego</label>
+        <div class="picker-grid" id="tableSkinPicker"></div>
+
+        <label class="field-label">Dorso de cartas</label>
+        <div class="picker-grid" id="cardBackPicker"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Instrucciones del Juego Actual + Voz (TTS) -->
+  <div class="modal-backdrop hidden" id="instructionsModal" role="dialog" aria-modal="true" aria-labelledby="instructionsModalTitle">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h2 id="instructionsModalTitle">📖 Cómo se juega</h2>
+        <button type="button" class="close-btn" data-close-modal="instructionsModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="tts-toolbar">
+          <button type="button" class="primary-btn" id="btnTtsPlay">🔊 Escuchar instrucciones</button>
+          <button type="button" class="secondary-btn" id="btnTtsStop">⏹ Detener voz</button>
+          <span class="tts-status" id="ttsStatus">Voz lista</span>
+        </div>
+        <div id="instructionsContent" class="rich-guide"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Info General y Arquitectura Modular -->
+  <div class="modal-backdrop hidden" id="infoModal" role="dialog" aria-modal="true" aria-labelledby="infoModalTitle">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h2 id="infoModalTitle">ℹ️ Guía General del Proyecto</h2>
+        <button type="button" class="close-btn" data-close-modal="infoModal">✕</button>
+      </div>
+      <div class="modal-body" id="infoContent"></div>
+    </div>
+  </div>
+
+  <!-- Scripts modulares: Core, UI, Juegos de Baraja Española y Juego del UNO -->
+  <script src="js/core/storage.js"></script>
+  <script src="js/core/decks.js"></script>
+  <script src="js/core/registry.js"></script>
+  <script src="js/ui/renderer.js"></script>
+  <script src="js/ui/modals.js"></script>
+
+  <!-- Juegos de Baraja Española (js/games/spanish-*.js) -->
+  <script src="js/games/spanish-klondike.js"></script>
+  <script src="js/games/spanish-four-aces.js"></script>
+  <script src="js/games/spanish-pyramid.js"></script>
+  <script src="js/games/spanish-chinchon.js"></script>
+  <script src="js/games/spanish-cinquillo.js"></script>
+  <script src="js/games/spanish-julepe.js"></script>
+  <script src="js/games/spanish-brisca.js"></script>
+  <script src="js/games/spanish-escoba.js"></script>
+
+  <!-- Juego del UNO (js/games/uno-classic.js) -->
+  <script src="js/games/uno-classic.js"></script>
+
+  <!-- Arranque principal -->
+  <script src="js/app.js"></script>
+</body>
+</html>
