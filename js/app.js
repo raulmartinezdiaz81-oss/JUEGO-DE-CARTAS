@@ -151,9 +151,65 @@
     });
   }
 
+  // Cartel grande automático cuando finaliza cualquier partida
+  let lastAnnouncedResult = "";
+
+  function checkVictoryBanner(msg) {
+    const clean = (msg || "").trim();
+    const isFinished =
+      /partida finalizada|has ganado|ganador|gana la partida|victoria|enhorabuena|sin movimientos/i.test(clean);
+
+    if (!isFinished) {
+      lastAnnouncedResult = "";
+      const existing = boardEl.querySelector(".victory-banner-overlay");
+      if (existing) existing.remove();
+      return;
+    }
+
+    if (clean === lastAnnouncedResult) return;
+    lastAnnouncedResult = clean;
+
+    const playerName = (state.profile.name || "Jugador").toLowerCase();
+    const isPlayerWin =
+      /has ganado|victoria|enhorabuena|ganas/i.test(clean) ||
+      (playerName && clean.toLowerCase().includes(playerName) && !/pierde/i.test(clean));
+
+    const prevOverlay = boardEl.querySelector(".victory-banner-overlay");
+    if (prevOverlay) prevOverlay.remove();
+
+    const overlay = document.createElement("div");
+    overlay.className = "victory-banner-overlay";
+    overlay.innerHTML = `
+      <div class="victory-banner-card ${isPlayerWin ? "is-win" : "is-loss"}">
+        <div class="victory-icon">${isPlayerWin ? "🏆" : "🎴"}</div>
+        <h2 class="victory-title">${isPlayerWin ? "¡Has ganado!" : "¡Partida finalizada!"}</h2>
+        <p class="victory-subtitle">${clean.replace(/^Partida finalizada:\s*/i, "")}</p>
+        <div class="victory-actions">
+          <button type="button" class="victory-btn-primary" id="btnBannerNewGame">🔄 Nueva partida</button>
+          <button type="button" class="victory-btn-secondary" id="btnBannerClose">👀 Ver mesa</button>
+        </div>
+      </div>
+    `;
+
+    boardEl.appendChild(overlay);
+
+    overlay.querySelector("#btnBannerNewGame").addEventListener("click", () => {
+      overlay.remove();
+      if (currentGame) startGame(currentGame.id);
+    });
+
+    overlay.querySelector("#btnBannerClose").addEventListener("click", () => {
+      overlay.remove();
+    });
+  }
+
+  const statusObserver = new MutationObserver(() => {
+    checkVictoryBanner(statusEl.textContent);
+  });
+  statusObserver.observe(statusEl, { childList: true, characterData: true, subtree: true });
+
   populateGameSelect();
   initEvents();
   applyAppearance();
   startGame(state.preferences.lastGameId || "escoba");
 })();
-
