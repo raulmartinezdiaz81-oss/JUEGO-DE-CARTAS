@@ -213,6 +213,11 @@ html, body {
   transform: scale(0.97);
 }
 
+.icon-btn.muted {
+  opacity: 0.62;
+  border-color: rgba(239, 68, 68, 0.45);
+}
+
 .icon-btn.accent, .primary-btn {
   background: var(--accent);
   color: var(--accent-text);
@@ -305,6 +310,7 @@ html, body {
 }
 
 .game-board {
+  position: relative;
   flex: 1;
   width: 100%;
   border-radius: 16px;
@@ -318,7 +324,6 @@ html, body {
   min-height: calc(100dvh - 118px);
 }
 
-/* Adaptación específica en pantalla horizontal (landscape) */
 @media (orientation: landscape) and (max-height: 620px) {
   :root {
     --card-w: clamp(46px, 8.2vh, 84px);
@@ -639,6 +644,31 @@ html, body {
   font-size: 0.82rem;
 }
 
+/* Bocadillo flotante de canto en la mesa (¡UNO!, ¡Chinchón!, ¡Escalera!, ¡Escoba!) */
+.table-callout-toast {
+  position: fixed;
+  top: 76px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  padding: 10px 20px;
+  border-radius: 999px;
+  font-size: 1.05rem;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  color: #161204;
+  background: linear-gradient(135deg, #fde047 0%, #f59e0b 100%);
+  border: 2px solid #ffffff;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+  animation: calloutPop 0.26s ease-out;
+}
+
+@keyframes calloutPop {
+  0% { opacity: 0; transform: translate(-50%, -12px) scale(0.85); }
+  100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
 /* Modales */
 .modal-backdrop {
   position: fixed;
@@ -803,4 +833,114 @@ html, body {
   padding: 1px 6px;
   border-radius: 5px;
   color: var(--accent-hover);
+}
+
+/* ===== CARTEL GRANDE DE FIN DE PARTIDA ===== */
+.victory-banner-overlay {
+  position: absolute;
+  inset: 12px;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  border-radius: 18px;
+  background: rgba(6, 20, 14, 0.78);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: victoryFadeIn 0.28s ease-out;
+}
+
+.victory-banner-card {
+  width: 100%;
+  max-width: 390px;
+  padding: 24px 20px;
+  border-radius: 22px;
+  text-align: center;
+  background: linear-gradient(160deg, #133928 0%, #0b2218 100%);
+  border: 2px solid #f5c542;
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.65), 0 0 28px rgba(245, 197, 66, 0.25);
+  animation: victoryPopIn 0.35s cubic-bezier(0.2, 0.9, 0.25, 1.15);
+}
+
+.victory-banner-card.is-loss {
+  border-color: #6ee7b7;
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.65), 0 0 24px rgba(110, 231, 183, 0.18);
+}
+
+.victory-icon {
+  font-size: 3.4rem;
+  line-height: 1;
+  margin-bottom: 10px;
+  display: inline-block;
+  animation: victoryBounce 1.2s ease-in-out infinite;
+}
+
+.victory-title {
+  margin: 0 0 8px;
+  font-size: 1.75rem;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #fde047;
+  text-shadow: 0 2px 10px rgba(253, 224, 71, 0.35);
+}
+
+.victory-banner-card.is-loss .victory-title {
+  color: #ffffff;
+  text-shadow: none;
+}
+
+.victory-subtitle {
+  margin: 0 0 20px;
+  font-size: 1.02rem;
+  line-height: 1.45;
+  color: #e2f5ec;
+}
+
+.victory-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.victory-btn-primary {
+  flex: 1 1 150px;
+  padding: 13px 18px;
+  border: none;
+  border-radius: 12px;
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+  color: #161204;
+  background: linear-gradient(135deg, #fde047 0%, #f59e0b 100%);
+  box-shadow: 0 6px 18px rgba(245, 158, 11, 0.35);
+}
+
+.victory-btn-secondary {
+  flex: 1 1 120px;
+  padding: 13px 16px;
+  border-radius: 12px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+  color: #e2f5ec;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+@keyframes victoryFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes victoryPopIn {
+  0% { opacity: 0; transform: scale(0.82) translateY(14px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes victoryBounce {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-6px) scale(1.08); }
 }
