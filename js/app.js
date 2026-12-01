@@ -13,6 +13,20 @@
   const deckSizeSelectEl = document.getElementById("deckSizeSelect");
   const aiCountGroupEl = document.getElementById("aiCountGroup");
   const deckSizeGroupEl = document.getElementById("deckSizeGroup");
+  const btnToggleSound = document.getElementById("btnToggleSound");
+  const soundBtnLabel = document.getElementById("soundBtnLabel");
+
+  function syncSoundUi() {
+    const on = state.preferences.soundEnabled !== false;
+    window.MesaSound.setEnabled(on);
+    if (btnToggleSound) {
+      btnToggleSound.classList.toggle("muted", !on);
+      btnToggleSound.firstChild.textContent = on ? "🔊 " : "🔇 ";
+    }
+    if (soundBtnLabel) {
+      soundBtnLabel.textContent = on ? "Sonido" : "Silencio";
+    }
+  }
 
   function applyAppearance() {
     document.body.dataset.tableSkin = state.appearance.tableSkin || "emerald";
@@ -36,11 +50,13 @@
 
   function undo() {
     if (undoStack.length === 0) {
+      window.MesaSound.playError();
       setStatus("No hay más movimientos para deshacer.");
       return;
     }
     const prev = undoStack.pop();
     gameState = JSON.parse(prev);
+    window.MesaSound.playDraw();
     renderGame();
     setStatus("Movimiento deshecho.");
   }
@@ -81,6 +97,7 @@
 
     undoStack = [];
     gameState = mod.init(buildContext());
+    window.MesaSound.playDraw();
     setStatus(`${mod.name} — ¡Partida lista!`);
     renderGame();
   }
@@ -98,6 +115,20 @@
 
   function initEvents() {
     window.MesaModals.bindGlobalBackdropClosers();
+
+    if (btnToggleSound) {
+      btnToggleSound.addEventListener("click", () => {
+        state.preferences.soundEnabled = !(state.preferences.soundEnabled !== false);
+        window.MesaStorage.save(state);
+        syncSoundUi();
+        if (state.preferences.soundEnabled) {
+          window.MesaSound.playCapture();
+          setStatus("Sonido y cantos por voz activados.");
+        } else {
+          setStatus("Sonido y voz silenciados.");
+        }
+      });
+    }
 
     gameSelectEl.addEventListener("change", () => startGame(gameSelectEl.value));
 
@@ -151,7 +182,7 @@
     });
   }
 
-  // Cartel grande automático cuando finaliza cualquier partida
+  // Cartel grande y sonido automático cuando finaliza cualquier partida
   let lastAnnouncedResult = "";
 
   function checkVictoryBanner(msg) {
@@ -173,6 +204,12 @@
     const isPlayerWin =
       /has ganado|victoria|enhorabuena|ganas/i.test(clean) ||
       (playerName && clean.toLowerCase().includes(playerName) && !/pierde/i.test(clean));
+
+    if (isPlayerWin) {
+      window.MesaSound.playWinFanfare();
+    } else {
+      window.MesaSound.playEndRound();
+    }
 
     const prevOverlay = boardEl.querySelector(".victory-banner-overlay");
     if (prevOverlay) prevOverlay.remove();
@@ -208,6 +245,7 @@
   });
   statusObserver.observe(statusEl, { childList: true, characterData: true, subtree: true });
 
+  syncSoundUi();
   populateGameSelect();
   initEvents();
   applyAppearance();
